@@ -27,6 +27,9 @@ function resizeCanvas() {
   }));
 }
 
+// Mouse-trail particles array
+const mouseParticles = [];
+
 function drawNetwork() {
   ctx.clearRect(0, 0, width, height);
 
@@ -63,9 +66,41 @@ function drawNetwork() {
     ctx.fillRect(point.x, point.y, 2, 2);
   }
 
+  // draw mouse-trail particles
+  for (let i = mouseParticles.length - 1; i >= 0; i--) {
+    const p = mouseParticles[i];
+    p.life -= 0.025;
+    p.x += p.vx;
+    p.y += p.vy;
+    p.r *= 0.96;
+    if (p.life <= 0) {
+      mouseParticles.splice(i, 1);
+      continue;
+    }
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(56,232,255,${p.life * 0.5})`;
+    ctx.fill();
+  }
+
   animationFrame = requestAnimationFrame(drawNetwork);
 }
 
+// ── Mouse-trail spawner ──
+window.addEventListener("mousemove", (e) => {
+  for (let k = 0; k < 3; k++) {
+    mouseParticles.push({
+      x: e.clientX + (Math.random() - 0.5) * 10,
+      y: e.clientY + (Math.random() - 0.5) * 10,
+      vx: (Math.random() - 0.5) * 1.2,
+      vy: (Math.random() - 0.5) * 1.2,
+      r: Math.random() * 3 + 1,
+      life: 1,
+    });
+  }
+});
+
+// ── Intersection reveal observer ──
 const observer = new IntersectionObserver(
   (entries) => {
     for (const entry of entries) {
@@ -82,20 +117,35 @@ for (const el of revealEls) {
   observer.observe(el);
 }
 
+// Observe stats-strip for statCount animation
+const statsStrip = document.querySelector(".stats-strip");
+if (statsStrip) observer.observe(statsStrip);
+
+// ── 3D tilt on cards ──
 for (const card of tiltEls) {
   card.addEventListener("pointermove", (event) => {
     const rect = card.getBoundingClientRect();
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
-    const rotateY = ((x / rect.width) - 0.5) * 5;
-    const rotateX = ((y / rect.height) - 0.5) * -5;
-    card.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
+    const rotateY = ((x / rect.width) - 0.5) * 6;
+    const rotateX = ((y / rect.height) - 0.5) * -6;
+    card.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-6px)`;
   });
 
   card.addEventListener("pointerleave", () => {
     card.style.transform = "";
   });
 }
+
+// ── Scroll progress bar ──
+const scrollBar = document.getElementById("scroll-progress");
+function updateScrollProgress() {
+  const scrollTop = window.scrollY;
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+  scrollBar.style.width = `${pct}%`;
+}
+window.addEventListener("scroll", updateScrollProgress, { passive: true });
 
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
